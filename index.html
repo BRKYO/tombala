@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140b28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tombala">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tombala</title>
+<style>
+  :root {
+    --bg: #140b28; --ink: #fff6e6; --muted: #c9b8e8;
+    --gold: #f6c453; --red: #d7263d; --cream: #fff3d9; --wood: #c99a55;
+    --pad: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  * { box-sizing: border-box; margin: 0; }
+  /* The whole app fits the viewport: no page scrolling on any phone or tablet. */
+  /* Fixed to the visible area (follows Chrome's address bar); dvh can be taller than what is shown. */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; }
+  html { background: #0a0614; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(120% 80% at 50% 0%, #3a1a6b 0%, var(--bg) 60%, #0a0614 100%);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+    touch-action: manipulation;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  .screen { display: none; height: 100%; padding: var(--pad); flex-direction: column; gap: 12px; }
+  body[data-screen=home] #home, body[data-screen=host] #host, body[data-screen=player] #player { display: flex; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; flex: none; }
+  .ghost { padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.08); font-weight: 600; min-height: 44px; }
+  .primary, .secondary {
+    padding: 12px 22px; border-radius: 16px; font-weight: 800; min-height: 52px; font-size: 1.05rem;
+    transition: transform .12s ease;
+  }
+  .primary { background: linear-gradient(180deg, #ff4a5f, var(--red)); box-shadow: 0 6px 0 #8c1124, 0 10px 24px rgba(215,38,61,.35); }
+  .secondary { background: linear-gradient(180deg, #ffd879, var(--gold)); color: #2a1600; box-shadow: 0 6px 0 #a87a1c; }
+  .primary:active, .secondary:active { transform: translateY(4px); box-shadow: none; }
+  .primary:disabled { opacity: .4; }
+
+  /* Home */
+  #home { align-items: center; justify-content: center; text-align: center; gap: 22px; }
+  .logo { font-size: clamp(2.6rem, 11vmin, 5rem); font-weight: 900; letter-spacing: -.02em; line-height: 1;
+    background: linear-gradient(180deg, #fff3c4, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); }
+  .choice { display: grid; gap: 14px; width: min(100%, 360px); }
+  .choice input { padding: 14px 16px; border-radius: 14px; border: 2px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); text-align: center; font-size: 1.1rem; -webkit-user-select: text; user-select: text; }
+  .or { color: var(--muted); font-size: .9rem; }
+
+  /* Host */
+  .count { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .count b { color: var(--gold); font-size: 1.3rem; }
+  .hostMain { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .stage { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2dvh, 18px); }
+  .ball {
+    width: min(48vw, 22dvh); aspect-ratio: 1; border-radius: 50%; container-type: inline-size;
+    background: radial-gradient(circle at 35% 28%, #fffdf6 0%, var(--cream) 35%, #f0d59f 70%, var(--wood) 100%);
+    border: 5px solid #e5b862;
+    box-shadow: inset 0 -14px 24px rgba(120,70,10,.35), 0 7px 0 #8a5a1c, 0 18px 36px rgba(0,0,0,.45);
+    color: var(--red); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+    display: grid; place-items: center;
+  }
+  .ball span { font-size: 44cqw; } /* cqw resolves against the ball, its container */
+  .ball.rolling { animation: wobble .18s linear infinite; color: #8a5a1c; }
+  .ball.land { animation: land .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes wobble { 0%,100% { transform: rotate(-8deg) scale(.96); } 50% { transform: rotate(8deg) scale(1.02); } }
+  @keyframes land { 0% { transform: scale(.3) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+  .recent { display: flex; gap: 8px; min-height: 40px; align-items: center; }
+  .recent span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .95rem;
+    background: var(--cream); color: #5a3a10; opacity: calc(1 - var(--i) * .15); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .actions .primary { min-width: 120px; }
+  .board {
+    flex: none; width: min(100%, 46dvh); aspect-ratio: 10 / 9; container-type: inline-size;
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: .8cqw; padding: 1.6cqw; border-radius: 3cqw;
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08);
+  }
+  .board div { display: grid; place-items: center; border-radius: 1.4cqw; font-size: 3.6cqw; font-weight: 700;
+    font-variant-numeric: tabular-nums; color: rgba(255,255,255,.35); background: rgba(255,255,255,.04); transition: background .3s, color .3s; }
+  .board .on { background: var(--gold); color: #2a1600; }
+  .board .last { background: var(--red); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+
+  /* Card (player + check) */
+  /* The card takes the biggest 9:3.6 box that fits the space left for it. */
+  .cardWrap { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+  .card {
+    width: min(100cqw, 100cqh * 2.5, 820px); aspect-ratio: 9 / 3.6; container-type: inline-size;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(3, 1fr); gap: .9cqw; padding: 1.6cqw;
+    border-radius: 2.4cqw; background: linear-gradient(180deg, #b31b31, #7d0f22); box-shadow: 0 2cqw 5cqw rgba(0,0,0,.45);
+  }
+  .card > * { border-radius: 1.2cqw; display: grid; place-items: center; font-weight: 800; font-size: 5.2cqw; font-variant-numeric: tabular-nums; position: relative; }
+  .card .num { background: var(--cream); color: #3a2208; }
+  .card .blank { background: rgba(255,255,255,.08); }
+  .card .num.mark::after, .card .num.hit::after {
+    content: attr(data-n); position: absolute; inset: 6%; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #ff7a8a, var(--red) 55%, #8c1124); box-shadow: 0 .6cqw 1.4cqw rgba(0,0,0,.35);
+    animation: stamp .28s cubic-bezier(.2,1.6,.4,1);
+  }
+  .card .num.hit::after { background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--gold) 60%, #a87a1c); color: #2a1600; }
+  @keyframes stamp { from { transform: scale(1.8); opacity: 0; } }
+  .who { text-align: center; line-height: 1.2; }
+  .who small { display: block; color: var(--muted); }
+  .who small b { color: var(--gold); font-size: 1.1rem; letter-spacing: .08em; }
+  .status { text-align: center; color: var(--muted); font-weight: 600; min-height: 1.4em; flex: none; }
+  .status b { color: var(--gold); }
+
+  /* Check sheet */
+  .modal { position: fixed; inset: 0; background: rgba(8,4,18,.82); backdrop-filter: blur(6px); display: grid; place-items: center; padding: var(--pad); z-index: 5; }
+  .modal[hidden], .party[hidden] { display: none; }
+  .sheet { width: min(100%, 720px); height: min(100%, 560px); display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 20px; border-radius: 22px; background: #22133f; border: 1px solid rgba(255,255,255,.1); }
+  .sheet input { width: 9ch; padding: 10px; border-radius: 12px; border: 2px solid var(--gold); background: rgba(0,0,0,.3);
+    text-align: center; font-size: 1.8rem; font-weight: 800; letter-spacing: .15em; -webkit-user-select: text; user-select: text; }
+  .result { font-size: 1.15rem; font-weight: 800; text-align: center; min-height: 1.4em; }
+
+  /* Celebration */
+  .party { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; overflow: hidden; background: rgba(8,4,18,.55); }
+  .partyText { font-size: clamp(3rem, 16vmin, 9rem); font-weight: 900; text-align: center; line-height: 1;
+    background: linear-gradient(180deg, #fff3c4, var(--gold) 55%, #e08a00); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 0 #7d0f22); animation: boom .7s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes boom { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
+  .confetti { position: absolute; top: -5vh; width: 10px; height: 16px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); } }
+
+  /* Landscape: ball on the left, board on the right */
+  @media (orientation: landscape) {
+    .hostMain { flex-direction: row; justify-content: center; }
+    .stage { flex: 1; }
+    .ball { width: min(26vw, 36dvh); }
+    .board { width: min(56vw, calc((100dvh - 100px) * 10 / 9)); }
+  }
+  /* Phones held sideways: very little height, so drop the recent strip (the board shows the last number) and shrink controls. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .screen { gap: 8px; }
+    #home { gap: 10px; }
+    #home .sub, #home .or { display: none; }
+    .choice { grid-template-columns: 1fr 1fr; width: min(100%, 560px); gap: 10px; }
+    .choice input { grid-column: 1 / -1; padding: 10px 14px; }
+    .sheet { display: grid; grid-template-columns: minmax(0, 170px) 1fr; grid-template-areas: "in card" "res card" "btn card";
+      align-items: center; justify-items: center; width: min(100%, 900px); }
+    .sheet input { grid-area: in; }
+    .sheet .cardWrap { grid-area: card; height: 100%; }
+    .sheet .result { grid-area: res; font-size: 1rem; }
+    .sheet > button { grid-area: btn; }
+    .recent { display: none; }
+    .ball { width: min(26vw, 44dvh); }
+    .actions { gap: 6px; }
+    .primary, .secondary, .ghost { min-height: 44px; padding: 8px 14px; font-size: .95rem; }
+    .actions .primary { min-width: 0; }
+    .sheet { gap: 8px; padding: 12px; }
+    .sheet input { font-size: 1.4rem; padding: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body data-screen="home">
+
+<section id="home" class="screen">
+  <h1 class="logo">TOMBALA</h1>
+  <p class="sub">Mutlu yıllar! İnternetsiz oynanır.</p>
+  <div class="choice">
+    <input id="nameIn" placeholder="Adın" maxlength="14" autocomplete="off" aria-label="Adın">
+    <button class="secondary" id="toPlayer">Kartımı aç</button>
+    <span class="or">ya da</span>
+    <button class="primary" id="toHost">Torbayı çek (sayıları ben okurum)</button>
+  </div>
+</section>
+
+<section id="host" class="screen">
+  <header class="bar">
+    <button class="ghost" data-go="home" aria-label="Geri">←</button>
+    <span class="count"><b id="count">0</b> / 90</span>
+    <button class="ghost" id="mute" aria-label="Ses aç/kapat">🔊</button>
+  </header>
+  <div class="hostMain">
+    <div class="stage">
+      <button id="ball" class="ball" aria-label="Sayı çek" aria-live="polite"><span id="ballNum">?</span></button>
+      <div id="recent" class="recent" aria-label="Son çekilenler"></div>
+      <div class="actions">
+        <button class="primary" id="draw">ÇEK</button>
+        <button class="secondary" id="checkBtn">Kart kontrol</button>
+        <button class="ghost" id="reset">Yeni oyun</button>
+      </div>
+    </div>
+    <div id="board" class="board" aria-label="Çekilen sayılar"></div>
+  </div>
+</section>
+
+<section id="player" class="screen">
+  <header class="bar">
+    <button class="ghost" data-go="home" aria-label="Geri">←</button>
+    <div class="who"><b id="pname"></b><small>Kart no <b id="pcode"></b></small></div>
+    <button class="ghost" id="newCard">Yeni kart</button>
+  </header>
+  <div class="cardWrap"><div id="card" class="card"></div></div>
+  <p id="status" class="status" aria-live="polite"></p>
+</section>
+
+<div id="check" class="modal" hidden>
+  <div class="sheet">
+    <input id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Kart numarası">
+    <div class="cardWrap"><div id="checkCard" class="card"></div></div>
+    <p id="checkRes" class="result" aria-live="polite"></p>
+    <button class="secondary" id="closeCheck">Kapat</button>
+  </div>
+</div>
+
+<div id="party" class="party" hidden><div id="partyText" class="partyText"></div></div>
+
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
