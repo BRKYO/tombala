@@ -78,6 +78,7 @@ function celebrate(text) {
   party.hidden = false;
   tone(text === 'TOMBALA' ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047], 0.13, 'square');
   navigator.vibrate?.([200, 80, 200, 80, 400]);
+  setTimeout(() => speak({ '1. ÇİNKO': 'Birinci çinko!', '2. ÇİNKO': 'İkinci çinko!', TOMBALA: 'Tombala!' }[text]), 900); // after the fanfare
   clearTimeout(celebrate.t);
   celebrate.t = setTimeout(() => (party.hidden = true), 3500);
 }
@@ -135,7 +136,7 @@ function draw() {
     tone([523, 659, 784]);
     setTimeout(() => speak(String(n)), 250);
     const myAfter = showMine && me ? fullRows(genCard(me.code), x => drawn.includes(x)) : 0;
-    if (myAfter > myBefore) setTimeout(() => celebrate(STAGES[myAfter]), 1500); // after the number is read out
+    if (myAfter > myBefore) setTimeout(() => celebrate(STAGES[myAfter]), 1800); // after the number is read out
     rolling = false;
   }, 1200);
 }

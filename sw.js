@@ -1,5 +1,5 @@
 // shortcut: cache-first; bump CACHE whenever a file changes, or phones keep the old version.
-const CACHE = 'tombala-v5';
+const CACHE = 'tombala-v6';
 const FILES = ['./', 'index.html', 'app.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
