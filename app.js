@@ -101,7 +101,20 @@ function renderHost() {
   $('#recent').innerHTML = drawn.slice(-6, -1).reverse().map((n, i) => `<span style="--i:${i}">${n}</span>`).join('');
   $('#draw').disabled = drawn.length === 90;
   $('#mute').textContent = muted ? '🔇' : '🔊';
+  renderMine();
 }
+// The caller's own card marks itself from the drawn numbers.
+let showMine = store.get('showMine', false), mineCode;
+function renderMine() {
+  $('#host').classList.toggle('mine', showMine);
+  $('#mine').setAttribute('aria-pressed', showMine);
+  if (!showMine) return;
+  if (!me) newCard('Ben');
+  const el = $('#hostCard');
+  if (mineCode !== me.code) { mineCode = me.code; renderCard(el, genCard(me.code), () => ''); }
+  el.querySelectorAll('[data-n]').forEach(c => c.classList.toggle('mark', drawn.includes(+c.dataset.n)));
+}
+$('#mine').onclick = () => { showMine = !showMine; store.set('showMine', showMine); renderMine(); };
 function draw() {
   if (rolling || drawn.length === 90) return;
   rolling = true;
@@ -112,6 +125,7 @@ function draw() {
   const spin = setInterval(() => { ballNum.textContent = left[randInt(left.length)]; tone([300 + randInt(300)], 0.04, 'sine'); }, 80);
   setTimeout(() => {
     clearInterval(spin);
+    const myBefore = showMine && me ? fullRows(genCard(me.code), x => drawn.includes(x)) : 0;
     drawn.push(n);
     store.set('drawn', drawn);
     ball.classList.remove('rolling');
@@ -120,6 +134,8 @@ function draw() {
     renderHost();
     tone([523, 659, 784]);
     setTimeout(() => speak(String(n)), 250);
+    const myAfter = showMine && me ? fullRows(genCard(me.code), x => drawn.includes(x)) : 0;
+    if (myAfter > myBefore) setTimeout(() => celebrate(STAGES[myAfter]), 1500); // after the number is read out
     rolling = false;
   }, 1200);
 }
